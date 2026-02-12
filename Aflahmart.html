@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aflahmart</title>
+  <style>
+    body {font-family: Arial, sans-serif; margin:0; padding:0; background:#f4f4f9;}
+    header {background:#d32f2f; color:white; padding:15px; display:flex; justify-content:space-between; align-items:center;}
+    header h1 {margin:0;}
+    nav a {color:white; margin:0 10px; text-decoration:none; font-weight:bold;}
+    nav a:hover {text-decoration:underline;}
+    .keranjang {position:relative; display:inline-block;}
+    .count {position:absolute; top:-10px; right:-10px; background:yellow; color:black; border-radius:50%; padding:5px 8px; font-size:12px;}
+    .search-container {text-align:center; margin:20px;}
+    input[type="text"], select {padding:10px; margin:5px; border:1px solid #ccc; border-radius:5px;}
+    button {padding:10px 15px; margin-top:10px; background:#d32f2f; color:white; border:none; border-radius:5px; cursor:pointer;}
+    button:hover {background:#b71c1c;}
+    .banner {width:100%; overflow:hidden; margin:20px 0;}
+    .banner img {width:100%; height:250px; object-fit:cover;}
+    .produk {display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:20px; padding:20px;}
+    .card {background:white; border:1px solid #ddd; border-radius:8px; padding:15px; text-align:center; box-shadow:0 2px 5px rgba(0,0,0,0.1);}
+    .card img {max-width:100%; height:150px; object-fit:cover; border-radius:5px;}
+    .diskon {color:red; font-weight:bold;}
+    footer {background:#333; color:white; text-align:center; padding:15px; margin-top:20px;}
+    .form-produk {background:#fff; padding:20px; margin:20px; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.1);}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Aflahmart</h1>
+    <nav>
+      <a href="#">Cemilan</a>
+      <a href="#">Kebutuhan Masak</a>
+      <a href="#">Obat P3K</a>
+      <a href="#">Promo</a>
+      <div class="keranjang">
+        🛒 Keranjang <span id="cart-count" class="count">0</span>
+      </div>
+    </nav>
+  </header>
+
+  <div class="search-container">
+    <input type="text" placeholder="Cari produk...">
+    <button>Cari</button>
+    <select id="filterKategori" onchange="filterProduk()">
+      <option value="all">Semua Kategori</option>
+      <option value="Cemilan">Cemilan</option>
+      <option value="Masak">Kebutuhan Masak</option>
+      <option value="Obat">Obat P3K</option>
+    </select>
+  </div>
+
+  <div class="banner">
+    <img src="promo.jpg" alt="Promo Spesial">
+  </div>
+
+  <div class="form-produk">
+    <h2>Tambah Produk Baru</h2>
+    <input type="text" id="namaProduk" placeholder="Nama Produk"><br>
+    <input type="text" id="hargaProduk" placeholder="Harga Produk"><br>
+    <select id="kategoriProduk">
+      <option value="Cemilan">Cemilan</option>
+      <option value="Masak">Kebutuhan Masak</option>
+      <option value="Obat">Obat P3K</option>
+    </select><br>
+    <input type="text" id="gambarProduk" placeholder="URL Gambar Produk"><br>
+    <button onclick="tambahProduk()">Tambah Produk</button>
+  </div>
+
+  <main>
+    <section class="produk" id="produk-list"></section>
+
+    <section style="padding:20px;">
+      <h2>Isi Keranjang:</h2>
+      <ul id="cart-list"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Aflahmart | Hubungi kami: aflahmart@email.com</p>
+  </footer>
+
+  <script>
+    let count = 0;
+    let cartItems = [];
+    let produkData = JSON.parse(localStorage.getItem("produkData")) || [
+      {nama:"Keripik Pedas", harga:"12000", kategori:"Cemilan", gambar:"keripik.jpg"},
+      {nama:"Beras Premium 5kg", harga:"60000", kategori:"Masak", gambar:"beras.jpg"},
+      {nama:"Plester Luka", harga:"4500", kategori:"Obat", gambar:"plester.jpg"}
+    ];
+
+    function renderProduk() {
+      const produkList = document.getElementById("produk-list");
+      produkList.innerHTML = "";
+      produkData.forEach((p, index) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.setAttribute("data-kategori", p.kategori);
+        card.innerHTML = `
+          <img src="${p.gambar}" alt="${p.nama}">
+          <h3>${p.nama}</h3>
+          <p><span class="diskon">Rp ${p.harga}</span></p>
+          <button onclick="tambahKeranjang('${p.nama}')">Tambah ke Keranjang</button>
+          <button onclick="hapusProduk(${index})" style="background:#555; margin-top:5px;">Hapus Produk</button>
+          <button onclick="editProduk(${index})" style="background:#00796b; margin-top:5px;">Edit Produk</button>
+        `;
+        produkList.appendChild(card);
+      });
+    }
+
+    function tambahKeranjang(item) {
+      count++;
+      cartItems.push(item);
+      document.getElementById("cart-count").innerText = count;
+      let list = document.getElementById("cart-list");
+      list.innerHTML = "";
+      cartItems.forEach(produk => {
+        list.innerHTML += "<li>" + produk + "</li>";
+      });
+    }
+
+    function tambahProduk() {
+      const nama = document.getElementById("namaProduk").value;
+      const harga = document.getElementById("hargaProduk").value;
+      const kategori = document.getElementById("kategoriProduk").value;
+      const gambar = document.getElementById("gambarProduk").value;
+
+      if(nama && harga && kategori && gambar){
+        produkData.push({nama,harga,kategori,gambar});
+        localStorage.setItem("produkData", JSON.stringify(produkData));
+        renderProduk();
+      } else {
+        alert("Lengkapi semua data produk!");
+      }
+    }
+
+    function hapusProduk(index) {
+      produkData.splice(index,1);
+      localStorage.setItem("produkData", JSON.stringify(produkData));
+      renderProduk();
+    }
+
+    function editProduk(index) {
+      const p = produkData[index];
+      const namaBaru = prompt("Edit Nama Produk:", p.nama);
+      const hargaBaru = prompt("Edit Harga Produk:", p.harga);
+      const kategoriBaru = prompt("Edit Kategori Produk (Cemilan/Masak/Obat):", p.kategori);
+      const gambarBaru = prompt("Edit URL Gambar Produk:", p.gambar);
+
+      if(namaBaru && hargaBaru && kategoriBaru && gambarBaru){
+        produkData[index] = {nama:namaBaru, harga:hargaBaru, kategori:kategoriBaru, gambar:gambarBaru};
+        localStorage.setItem("produkData", JSON.stringify(produkData));
+        renderProduk();
+      } else {
+        alert("Data edit tidak lengkap!");
+      }
+    }
+
+    function filterProduk() {
+      const kategori = document.getElementById("filterKategori").value;
+      const produk = document.querySelectorAll(".card");
+      produk.forEach(card => {
+        if(kategori === "all" || card.getAttribute("data-kategori") === kategori){
+          card.style.display = "block";
+        } else {
+          card.style.display = "none";
+        }
+      });
+    }
+
+    renderProduk();
+  </script>
+</body>
+</html>
